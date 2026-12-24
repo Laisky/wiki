@@ -85,7 +85,23 @@ jobs:
           port: ${{ secrets.TARGET_HOST_SSH_PORT }}
           script: |
             set -eu
-            docker pull ppcelery/wiki:latest
             cd /home/laisky/repo/VPS
-            docker compose -f b1-docker-compose.yml up -d --no-deps --force-recreate wiki
+            compose() {
+              if [ -x ./scripts/vps-compose ]; then
+                ./scripts/vps-compose b1 "$@"
+              elif [ -f compose-env/b1.txt ]; then
+                echo 'Missing required VPS credential wrapper' >&2
+                return 1
+              else
+                docker compose -f b1-docker-compose.yml "$@"
+              fi
+            }
+            # Do not restart an unrelated image when the VPS model has changed.
+            configured="$(compose config --images wiki)"
+            if [ "$configured" != 'ppcelery/wiki:latest' ]; then
+              echo 'Deployment image differs from the configured service; refusing rollout' >&2
+              exit 1
+            fi
+            compose pull wiki
+            compose up -d --no-deps --force-recreate wiki
             docker ps
