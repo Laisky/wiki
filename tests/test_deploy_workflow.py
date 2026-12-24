@@ -53,6 +53,10 @@ esac
         self.assertIn("permissions:\n  contents: read\n", workflow)
         self.assertIn("persist-credentials: false", workflow)
 
+    def test_repository_submodules_have_checkout_metadata(self):
+        result = subprocess.run(["git", "submodule", "status"], cwd=ROOT, text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_migrated_host_uses_guarded_wrapper(self):
         result, calls = self.run_deploy()
         self.assertEqual(result.returncode, 0, result.stderr)
