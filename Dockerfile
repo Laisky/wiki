@@ -8,7 +8,7 @@ RUN pip install kipp
 ADD . .
 RUN make lint
 RUN python ./_scripts/link_to_term.py --dir=./content --write
-RUN cd /app/themes && git clone https://github.com/Laisky/hugo-book.git
+RUN git submodule update --init --checkout themes/hugo-book
 
 FROM golang:1.23.1-bullseye AS gobuild
 

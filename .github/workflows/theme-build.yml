@@ -1,0 +1,33 @@
+name: Wiki theme build
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  pinned-theme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify production checkout contract
+        run: python3 tests/test_theme_checkout.py
+      - name: Initialize exact theme gitlink
+        run: |
+          git submodule update --init --checkout themes/hugo-book
+          test "$(git rev-parse HEAD:themes/hugo-book)" = "$(git -C themes/hugo-book rev-parse HEAD)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Preprocess Wiki content as in the Dockerfile
+        run: |
+          python -m pip install kipp
+          python _scripts/link_to_term.py --dir=./content
+          python _scripts/link_to_term.py --dir=./content --write
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: '0.135.0'
+          extended: true
+      - run: hugo --minify --destination=public
