@@ -97,7 +97,10 @@ jobs:
               fi
             }
             # Do not restart an unrelated image when the VPS model has changed.
-            configured="$(compose config --images wiki)"
+            compose config --quiet
+            # Match only a literal configured image, outside op-run output masking.
+            # Interpolated or otherwise unknown image expressions must fail closed.
+            configured="$(docker compose --project-directory . -f compose/b1.yml config --no-interpolate --no-env-resolution --images wiki)"
             if [ "$configured" != 'ppcelery/wiki:latest' ]; then
               echo 'Deployment image differs from the configured service; refusing rollout' >&2
               exit 1
