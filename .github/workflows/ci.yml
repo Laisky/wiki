@@ -89,15 +89,18 @@ jobs:
             compose() {
               if [ -x ./scripts/vps-compose ]; then
                 ./scripts/vps-compose b1 "$@"
-              elif [ -f compose-env/b1.txt ]; then
+              elif [ -f configs/b1/env-files.txt ]; then
                 echo 'Missing required VPS credential wrapper' >&2
                 return 1
               else
-                docker compose -f b1-docker-compose.yml "$@"
+                docker compose --project-directory . -f compose/b1.yml "$@"
               fi
             }
             # Do not restart an unrelated image when the VPS model has changed.
-            configured="$(compose config --images wiki)"
+            compose config --quiet
+            # Match only a literal configured image, outside op-run output masking.
+            # Interpolated or otherwise unknown image expressions must fail closed.
+            configured="$(docker compose --project-directory . -f compose/b1.yml config --no-interpolate --no-env-resolution --images wiki)"
             if [ "$configured" != 'ppcelery/wiki:latest' ]; then
               echo 'Deployment image differs from the configured service; refusing rollout' >&2
               exit 1
